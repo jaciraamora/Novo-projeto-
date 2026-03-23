@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<title>Lista de Presentes</title>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, onValue, update } 
+from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+const firebaseConfig = {
+apiKey: "AIzaSyADIiIDdE-ym3SM5-ggXUN1qRR8V_EhGyU",
+authDomain: "lista-de-presentes-da.firebaseapp.com",
+databaseURL: "https://lista-de-presentes-da-default-rtdb.firebaseio.com",
+projectId: "lista-de-presentes-da",
+storageBucket: "lista-de-presentes-da.firebasestorage.app",
+messagingSenderId: "884088309111",
+appId: "1:884088309111:web:b6389649e4b6d7623f8d72"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const listaRef = ref(db, "presentes");
+
+function atualizarContador(dados){
+    const total = Object.keys(dados).length;
+    const reservados = Object.values(dados).filter(i => i.reservado).length;
+    document.getElementById("contador").innerText = `Presentes reservados: ${reservados} / ${total}`;
+}
+
+onValue(listaRef,(snapshot)=>{
+    let dados = snapshot.val();
+    atualizarContador(dados);
+    let html = "";
+
+    for(let id in dados){
+        let item = dados[id];
+
+        html += `
+        <div class="item ${item.reservado ? 'reservado' : ''}">
+            <div>
+                <b>${item.nome}</b><br>
+                ${item.reservado ? "Reservado por: "+item.por : "Disponível"}
+            </div>
+            ${!item.reservado ?
+                `<button onclick="reservar('${id}')">Reservar</button>`
+            :
+                `<button disabled>Reservado</button>`
+            }
+        </div>
+        `;
+    }
+
+    document.getElementById("lista").innerHTML = html;
+});
+
+window.reservar = function(id){
+    let nome = prompt("Digite seu nome:");
+    if(!nome) return;
+    update(ref(db,"presentes/"+id),{
+        reservado:true,
+        por:nome
+    });
+}
+
+</script>
+
+<style>
+body{
+    font-family:'Arial', sans-serif;
+    background: linear-gradient(135deg, #ffe6f0, #fff0f5);
+    padding:40px;
+}
+.container{
+    max-width:700px;
+    margin:auto;
+    background:white;
+    padding:30px;
+    border-radius:15px;
+    box-shadow:0 8px 25px rgba(0,0,0,0.15);
+    border-top:5px solid #ff69b4;
+}
+h2{
+    text-align:center;
+    color:#ff1493;
+    margin-bottom:5px;
+    font-size:2rem;
+}
+#contador{
+    text-align:center;
+    margin-bottom:20px;
+    font-weight:bold;
+    color:#c71585;
+    font-size:1.2rem;
+}
+.item{
+    display:flex;
+    justify-content:space-between;
+    padding:18px;
+    border-bottom:1px solid #ffd1e8;
+    border-radius:8px;
+    margin-bottom:12px;
+    transition: all 0.3s ease;
+    font-size:1.2rem;
+}
+.item.reservado{
+    background:#ffe6f0;
+    opacity:0.7;
+    transform:scale(0.98);
+}
+button{
+    background:#ff1493;
+    border:none;
+    color:white;
+    padding:12px 18px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+    font-size:1rem;
+    transition: all 0.3s ease;
+}
+button:hover{
+    background:#ff69b4;
+}
+button:disabled{
+    background:gray;
+    cursor:not-allowed;
+}
+</style>
+
+</head>
+<body>
+<div class="container">
+<h2>🎀 Lista de Presentes</h2>
+<div id="contador">Presentes reservados: 0 / 20</div>
+<div id="lista"></div>
+</div>
+</body>
+</html>
